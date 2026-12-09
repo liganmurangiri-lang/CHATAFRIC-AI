@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#071426">
+<title>CHATAFRIC AI</title>
+
+<style>
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+body {
+    font-family: Arial, sans-serif;
+    background: #071426;
+    color: #edf6ff;
+    height: 100vh;
+    display: flex;
+    overflow: hidden;
+}
+
+.sidebar {
+    width: 260px;
+    background: #0b1c32;
+    border-right: 1px solid #193651;
+    padding: 22px;
+    display: flex;
+    flex-direction: column;
+    gap: 22px;
+}
+
+.logo {
+    font-size: 23px;
+    font-weight: bold;
+    color: #42c9ff;
+}
+
+.logo span {
+    display: block;
+    font-size: 11px;
+    color: #91abc3;
+    letter-spacing: 3px;
+    margin-top: 5px;
+}
+
+.new-chat {
+    background: #123654;
+    border: 1px solid #2874a3;
+    color: white;
+    padding: 13px;
+    border-radius: 10px;
+    cursor: pointer;
+    font-size: 14px;
+}
+
+.new-chat:hover {
+    background: #18517c;
+}
+
+.sidebar-info {
+    margin-top: auto;
+    color: #8da7c0;
+    font-size: 12px;
+    line-height: 1.7;
+}
+
+.main {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.topbar {
+    padding: 18px 24px;
+    border-bottom: 1px solid #193651;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.status {
+    color: #57dca4;
+    font-size: 12px;
+}
+
+.chat {
+    flex: 1;
+    overflow-y: auto;
+    padding: 30px 15px;
+}
+
+.welcome {
+    max-width: 650px;
+    margin: 10vh auto 30px;
+    text-align: center;
+}
+
+.orb {
+    width: 75px;
+    height: 75px;
+    border-radius: 50%;
+    margin: auto auto 22px;
+    background: radial-gradient(circle at 35% 30%, #a4edff, #168acb 45%, #082c54);
+    box-shadow: 0 0 35px #159be966;
+}
+
+.welcome h1 {
+    font-size: 32px;
+    margin-bottom: 12px;
+    color: #65d5ff;
+}
+
+.welcome p {
+    color: #a4bad0;
+    line-height: 1.6;
+}
+
+.suggestions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 10px;
+    margin-top: 25px;
+}
+
+.suggestions button {
+    background: #102b47;
+    border: 1px solid #245276;
+    color: #d9edff;
+    padding: 11px;
+    border-radius: 12px;
+    cursor: pointer;
+}
+
+.messages {
+    max-width: 850px;
+    margin: auto;
+}
+
+.message {
+    padding: 16px;
+    border-radius: 14px;
+    margin: 15px 0;
+    line-height: 1.65;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.user {
+    background: #123a5c;
+    margin-left: 12%;
+}
+
+.assistant {
+    background: #10243b;
+    border: 1px solid #1b3c59;
+    margin-right: 5%;
+}
+
+.message-label {
+    color: #62d2ff;
+    font-size: 11px;
+    font-weight: bold;
+    margin-bottom: 7px;
+}
+
+.composer {
+    padding: 15px;
+    background: #091a2d;
+    border-top: 1px solid #193651;
+}
+
+.input-wrap {
+    max-width: 850px;
+    margin: auto;
+    display: flex;
+    gap: 10px;
+    background: #10263d;
+    border: 1px solid #285477;
+    border-radius: 15px;
+    padding: 10px;
+}
+
+textarea {
+    flex: 1;
+    resize: none;
+    height: 48px;
+    max-height: 130px;
+    background: transparent;
+    color: white;
+    border: none;
+    outline: none;
+    padding: 13px 8px;
+    font-size: 15px;
+}
+
+textarea::placeholder {
+    color: #829bb2;
+}
+
+.send {
+    width: 48px;
+    height: 48px;
+    border: none;
+    border-radius: 12px;
+    background: #168bd0;
+    color: white;
+    font-size: 20px;
+    cursor: pointer;
+}
+
+.send:disabled {
+    opacity: .5;
+    cursor: wait;
+}
+
+.footer {
+    text-align: center;
+    font-size: 10px;
+    color: #718ba3;
+    margin-top: 9px;
+}
+
+@media(max-width:650px) {
+    .sidebar {
+        display: none;
+    }
+
+    .welcome h1 {
+        font-size: 27px;
+    }
+
+    .topbar {
+        padding: 16px;
+    }
+
+    .chat {
+        padding: 15px 10px;
+    }
+
+    .user {
+        margin-left: 8%;
+    }
+
+    .assistant {
+        margin-right: 3%;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<aside class="sidebar">
+    <div class="logo">
+        CHATAFRIC AI
+        <span>INTELLIGENCE PLATFORM</span>
+    </div>
+
+    <button class="new-chat" onclick="newChat()">
+        + New Chat
+    </button>
+
+    <div class="sidebar-info">
+        CHATAFRIC AI<br>
+        Intelligent Assistant<br>
+        Version 1.0
+    </div>
+</aside>
+
+<main class="main">
+
+    <header class="topbar">
+        <strong>CHATAFRIC AI</strong>
+        <span class="status">● SYSTEM ONLINE</span>
+    </header>
+
+    <section class="chat" id="chat">
+
+        <div class="welcome" id="welcome">
+            <div class="orb"></div>
+
+            <h1>Hello, Welcome!</h1>
+
+            <p>
+                I am CHATAFRIC AI.
+                Ask me anything. I am here to help you
+                learn, create, discover and solve problems.
+            </p>
+
+            <div class="suggestions">
+                <button onclick="suggest('Habari, nijulishe kuhusu wewe')">
+                    Habari
+                </button>
+
+                <button onclick="suggest('Teach me Python programming')">
+                    Learn Python
+                </button>
+
+                <button onclick="suggest('Help me build an AI project')">
+                    Build an AI
+                </button>
+            </div>
+        </div>
+
+        <div class="messages" id="messages"></div>
+
+    </section>
+
+    <footer class="composer">
+        <div class="input-wrap">
+            <textarea
+                id="message"
+                placeholder="Message CHATAFRIC AI..."
+                onkeydown="handleKey(event)"
+            ></textarea>
+
+            <button class="send" id="send" onclick="sendMessage()">
+                ➤
+            </button>
+        </div>
+
+        <div class="footer">
+            CHATAFRIC AI • AI can make mistakes. Verify important information.
+        </div>
+    </footer>
+
+</main>
+
+<script>
+let conversationId = null;
+let busy = false;
+
+const input = document.getElementById("message");
+const messages = document.getElementById("messages");
+const welcome = document.getElementById("welcome");
+const sendButton = document.getElementById("send");
+
+function addMessage(role, content) {
+    welcome.style.display = "none";
+
+    const box = document.createElement("div");
+    box.className = "message " + role;
+
+    const label = document.createElement("div");
+    label.className = "message-label";
+    label.textContent = role === "user" ? "YOU" : "CHATAFRIC AI";
+
+    const text = document.createElement("div");
+    text.textContent = content;
+
+    box.appendChild(label);
+    box.appendChild(text);
+    messages.appendChild(box);
+
+    document.getElementById("chat").scrollTop =
+        document.getElementById("chat").scrollHeight;
+
+    return box;
+}
+
+async function sendMessage() {
+    const message = input.value.trim();
+
+    if (!message || busy) return;
+
+    busy = true;
+    sendButton.disabled = true;
+
+    addMessage("user", message);
+    input.value = "";
+
+    const loading = addMessage("assistant", "Thinking...");
+
+    try {
+        const response = await fetch("/api/chat", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+                message: message,
+                conversation_id: conversationId
+            })
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+            throw new Error(data.error || "Something went wrong");
+        }
+
+        conversationId = data.conversation_id;
+        loading.lastChild.textContent = data.reply;
+
+    } catch (error) {
+        loading.lastChild.textContent = "Error: " + error.message;
+
+    } finally {
+        busy = false;
+        sendButton.disabled = false;
+        input.focus();
+    }
+}
+
+function newChat() {
+    conversationId = null;
+    messages.innerHTML = "";
+    welcome.style.display = "block";
+    input.value = "";
+}
+
+function suggest(text) {
+    input.value = text;
+    sendMessage();
+}
+
+function handleKey(event) {
+    if (event.key === "Enter" && !event.shiftKey) {
+        event.preventDefault();
+        sendMessage();
+    }
+}
+</script>
+
+</body>
+</html>
