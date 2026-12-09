@@ -1,157 +1,129 @@
-
 import os
 import uuid
 import sqlite3
-import requests
 import base64
 import io
 import zipfile
 import xml.etree.ElementTree as ET
-
-from dotenv import load_dotenv
 from datetime import datetime, timezone
+
+import requests
 from flask import Flask, request, jsonify, render_template
+from dotenv import load_dotenv
 
 load_dotenv()
 
-app = Flask(__name__)
-app.config["MAX_CONTENT_LENGTH"] = 12 * 1024 * 1024
-
 APP_NAME = "CHATAFRIC AI"
-
 DATABASE_PATH = os.getenv(
     "DATABASE_PATH", "database/chatafric.db"
 )
 
 OPENROUTER_API_KEY = os.getenv("OPENROUTER_API_KEY", "")
-
 OPENROUTER_MODEL = os.getenv(
     "OPENROUTER_MODEL", "openai/gpt-4o-mini"
 )
+OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions"
 
 IMAGE_MODEL = os.getenv(
     "IMAGE_MODEL", "google/gemini-2.5-flash-image"
 )
-
 IMAGE_GENERATION_ENABLED = (
-    os.getenv("IMAGE_GENERATION_ENABLED", "false").lower()
-    in ("true", "1", "yes")
-)
-
-OPENROUTER_URL = (
-    "https://openrouter.ai/api/v1/chat/completions"
-)
-
-OPENROUTER_IMAGE_URL = (
-    "https://openrouter.ai/api/v1/images"
+    os.getenv("IMAGE_GENERATION_ENABLED", "false").lower() == "true"
 )
 
 SYSTEM_PROMPT = """
-You are CHATAFRIC AI, an intelligent and helpful AI assistant.
+You are CHATAFRIC AI, an intelligent assistant developed in Kenya,
+East Africa, by Ligan Murangiri.
 
-Your responsibilities:
-- Answer questions accurately and clearly.
-- Support English and Kiswahili.
-- Help with programming, technology, education and creativity.
-- Explain difficult topics in simple language.
-- Read and analyze user-provided documents and images.
-- Never pretend to know information you do not know.
-- Be respectful, friendly and professional.
+You communicate in Kiswahili and English.
+Answer clearly, helpfully and accurately.
+You can help with education, technology, coding, business,
+writing, research and general questions.
+
+CHATAFRIC AI is the application. The AI models are provided
+by external providers through OpenRouter.
+Never claim that the underlying AI model was trained in Kenya.
 """
+
+app = Flask(__name__)
+app.config["MAX_CONTENT_LENGTH"] = 12 * 1024 * 1024
 
 
 def get_db():
-    os.makedirs(
-        os.path.dirname(DATABASE_PATH) or ".",
-        exist_ok=True
-    )
-
-    connection = sqlite3.connect(DATABASE_PATH)
-    connection.row_factory = sqlite3.Row
-
-    return connection
+    os.makedirs(os.path.dirname(DATABASE_PATH) or ".", exist_ok=True)
+    db = sqlite3.connect(DATABASE_PATH)
+    db.row_factory = sqlite3.Row
+    return db
 
 
-def initialize_database():
+def init_db():
     with get_db() as db:
         db.execute("""
             CREATE TABLE IF NOT EXISTS conversations (
                 id TEXT PRIMARY KEY,
-                created_at TEXT NOT NULL
+                created_at TEXT
             )
         """)
 
         db.execute("""
             CREATE TABLE IF NOT EXISTS messages (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
-                conversation_id TEXT NOT NULL,
-                role TEXT NOT NULL,
-                content TEXT NOT NULL,
-                created_at TEXT NOT NULL,
-                FOREIGN KEY (conversation_id)
-                    REFERENCES conversations(id)
+                conversation_id TEXT,
+                role TEXT,
+                content TEXT,
+                created_at TEXT
             )
-        """)
-
-        db.execute("""
-            CREATE INDEX IF NOT EXISTS
-            idx_messages_conversation
-            ON messages(conversation_id, id)
         """)
 
 
 def extract_document_text(filename, file_bytes):
-    extension = os.path.splitext(filename)[1].lower()
+    name = filename.lower()
 
-    if extension == ".txt":
-        return file_bytes.decode("utf-8", errors="replace")
+    if name.endswith(".txt"):
+        return file_bytes.decode("utf-8", errors="ignore")
 
-    if extension == ".docx":
-        with zipfile.ZipFile(io.BytesIO(file_bytes)) as docx:
-            xml_content = docx.read("word/document.xml")
-
-        root = ET.fromstring(xml_content)
-
-        namespace = {
-            "w": "http://schemas.openxmlformats.org/wordprocessingml/2006/main"
-        }
-
-        paragraphs = []
-
-        for paragraph in root.findall(".//w:p", namespace):
-            words = [
-                node.text or ""
-                for node in paragraph.findall(".//w:t", namespace)
-            ]
-
-            paragraphs.append("".join(words))
-
-        return "\n".join(paragraphs)
-
-    if extension == ".pdf":
+    if name.endswith(".pdf"):
         try:
             from pypdf import PdfReader
-
             reader = PdfReader(io.BytesIO(file_bytes))
-
-            pages = [
+            return "\n".join(
                 page.extract_text() or ""
                 for page in reader.pages
-            ]
-
-            return "\n".join(pages)
-
-        except ImportError:
-            raise ValueError(
-                "PDF reading requires pypdf. Install it first."
             )
-
         except Exception:
-            raise ValueError(
-                "Could not read this PDF file."
-            )
+            return "[Could not read this PDF file.]"
 
-    raise ValueError("Unsupported file type: " + extension)
+    if name.endswith(".docx"):
+        try:
+            with zipfile.ZipFile(io.BytesIO(file_bytes)) as archive:
+                xml_data = archive.read("word/document.xml")
+
+            root = ET.fromstring(xml_data)
+            namespace = {
+                "w": "http://schemas.openxmlformats.org/wordprocessingml/2006/main"
+            }
+
+            paragraphs = []
+            for paragraph in root.findall(".//w:p", namespace):
+                words = [
+                    node.text or ""
+                    for node in paragraph.findall(".//w:t", namespace)
+                ]
+                paragraphs.append("".join(words))
+
+            return "\n".join(paragraphs)
+        except Exception:
+            return "[Could not read this Word document.]"
+
+    return "[Unsupported document format.]"
+
+
+def openrouter_headers():
+    return {
+        "Authorization": f"Bearer {OPENROUTER_API_KEY}",
+        "Content-Type": "application/json",
+        "X-Title": APP_NAME
+    }
 
 
 @app.route("/")
@@ -162,163 +134,110 @@ def home():
 @app.route("/health")
 def health():
     return jsonify({
-        "status": "healthy",
+        "status": "online",
         "app": APP_NAME,
         "database": os.path.exists(DATABASE_PATH),
-        "api_key_configured": bool(OPENROUTER_API_KEY),
-        "image_generation_enabled": IMAGE_GENERATION_ENABLED,
-        "chat_model": OPENROUTER_MODEL,
-        "image_model": IMAGE_MODEL
+        "api_key_configured": bool(OPENROUTER_API_KEY)
     })
 
 
 @app.route("/api/chat", methods=["POST"])
 def chat():
-
-    conversation_id = (
-        request.form.get("conversation_id")
-        or str(uuid.uuid4())
-    )
-
-    uploaded_files = request.files.getlist("files")
-
     if request.is_json:
         data = request.get_json(silent=True) or {}
-        message = data.get("message", "").strip()
+        message = (data.get("message") or "").strip()
         conversation_id = (
-            data.get("conversation_id") or conversation_id
+            data.get("conversation_id") or str(uuid.uuid4())
         )
         uploaded_files = []
     else:
-        message = request.form.get("message", "").strip()
+        data = request.form
+        message = (data.get("message") or "").strip()
+        conversation_id = (
+            data.get("conversation_id") or str(uuid.uuid4())
+        )
+        uploaded_files = request.files.getlist("files")
 
     if not message and not uploaded_files:
-        return jsonify({
-            "error": "Message or attachment is required"
-        }), 400
+        return jsonify({"error": "Message is required"}), 400
 
     if len(message) > 12000:
-        return jsonify({
-            "error": "Message is too long"
-        }), 400
-
-    if len(uploaded_files) > 5:
-        return jsonify({
-            "error": "Maximum 5 files are allowed"
-        }), 400
+        return jsonify({"error": "Message is too long"}), 400
 
     if not OPENROUTER_API_KEY:
         return jsonify({
             "error": "OPENROUTER_API_KEY is not configured"
         }), 503
 
+    if len(uploaded_files) > 5:
+        return jsonify({"error": "Maximum 5 files allowed"}), 400
+
     image_parts = []
     document_parts = []
-    attachment_names = []
 
-    allowed_images = {
-        ".png", ".jpg", ".jpeg", ".webp"
-    }
+    for uploaded in uploaded_files:
+        if not uploaded or not uploaded.filename:
+            continue
 
-    allowed_documents = {
-        ".pdf", ".docx", ".txt"
-    }
+        file_bytes = uploaded.read()
 
-    try:
-        for uploaded in uploaded_files:
+        if len(file_bytes) > 6 * 1024 * 1024:
+            return jsonify({
+                "error": f"{uploaded.filename} is larger than 6 MB"
+            }), 400
 
-            if not uploaded or not uploaded.filename:
-                continue
+        filename = uploaded.filename.lower()
 
-            filename = os.path.basename(uploaded.filename)
-            extension = os.path.splitext(filename)[1].lower()
-
-            file_bytes = uploaded.read()
-
-            if len(file_bytes) > 6 * 1024 * 1024:
-                return jsonify({
-                    "error": filename + " is larger than 6 MB"
-                }), 413
-
-            attachment_names.append(filename)
-
-            if extension in allowed_images:
-
-                mime_types = {
-                    ".png": "image/png",
-                    ".jpg": "image/jpeg",
-                    ".jpeg": "image/jpeg",
-                    ".webp": "image/webp"
-                }
-
-                encoded = base64.b64encode(
-                    file_bytes
-                ).decode("utf-8")
-
-                image_parts.append({
-                    "type": "image_url",
-                    "image_url": {
-                        "url": (
-                            f"data:{mime_types[extension]};"
-                            f"base64,{encoded}"
-                        )
-                    }
-                })
-
-            elif extension in allowed_documents:
-
-                extracted = extract_document_text(
-                    filename, file_bytes
-                )
-
-                document_parts.append(
-                    f"\n\nDOCUMENT: {filename}\n{extracted}"
-                )
-
-            else:
-                return jsonify({
-                    "error": (
-                        "Unsupported file: " + filename
-                    )
-                }), 400
-
-        full_message = message
-
-        if document_parts:
-            full_message += "\n\nAttached document contents:\n"
-            full_message += "\n".join(document_parts)
-
-        if attachment_names:
-            if not full_message:
-                full_message = (
-                    "Please analyze the attached files."
-                )
-
-            full_message += (
-                "\n\nAttached files: "
-                + ", ".join(attachment_names)
+        if filename.endswith((".png", ".jpg", ".jpeg", ".webp")):
+            mime = (
+                "image/png" if filename.endswith(".png")
+                else "image/webp" if filename.endswith(".webp")
+                else "image/jpeg"
             )
 
-        if not full_message.strip():
-            full_message = "Please analyze the attached image."
+            encoded = base64.b64encode(file_bytes).decode("utf-8")
 
-        now = datetime.now(timezone.utc).isoformat()
+            image_parts.append({
+                "type": "image_url",
+                "image_url": {
+                    "url": f"data:{mime};base64,{encoded}"
+                }
+            })
 
+        elif filename.endswith((".pdf", ".docx", ".txt")):
+            text_content = extract_document_text(
+                uploaded.filename, file_bytes
+            )
+            document_parts.append(
+                f"\n\nDOCUMENT: {uploaded.filename}\n{text_content[:30000]}"
+            )
+
+        else:
+            return jsonify({
+                "error": f"Unsupported file: {uploaded.filename}"
+            }), 400
+
+    if not message:
+        message = "Please analyze the attached files."
+
+    full_message = message + "".join(document_parts)
+
+    if image_parts:
+        current_content = [
+            {"type": "text", "text": full_message}
+        ] + image_parts
+    else:
+        current_content = full_message
+
+    now = datetime.now(timezone.utc).isoformat()
+
+    try:
         with get_db() as db:
-
-            conversation = db.execute(
-                "SELECT id FROM conversations WHERE id = ?",
-                (conversation_id,)
-            ).fetchone()
-
-            if not conversation:
-                db.execute(
-                    """
-                    INSERT INTO conversations (id, created_at)
-                    VALUES (?, ?)
-                    """,
-                    (conversation_id, now)
-                )
+            db.execute("""
+                INSERT OR IGNORE INTO conversations
+                (id, created_at)
+                VALUES (?, ?)
+            """, (conversation_id, now))
 
             db.execute("""
                 INSERT INTO messages
@@ -337,10 +256,9 @@ def chat():
                 ORDER BY id DESC LIMIT 10
             """, (conversation_id,)).fetchall()
 
-        messages = [{
-            "role": "system",
-            "content": SYSTEM_PROMPT
-        }]
+        messages = [
+            {"role": "system", "content": SYSTEM_PROMPT}
+        ]
 
         previous_messages = list(reversed(history[:-1]))
 
@@ -350,52 +268,41 @@ def chat():
                 "content": item["content"]
             })
 
-        current_content = [{
-            "type": "text",
-            "text": full_message
-        }]
-
-        current_content.extend(image_parts)
-
         messages.append({
             "role": "user",
-            "content": (
-                current_content if image_parts
-                else full_message
-            )
+            "content": current_content
         })
 
         response = requests.post(
             OPENROUTER_URL,
-            headers={
-                "Authorization": (
-                    f"Bearer {OPENROUTER_API_KEY}"
-                ),
-                "Content-Type": "application/json",
-                "X-Title": APP_NAME
-            },
+            headers=openrouter_headers(),
             json={
                 "model": OPENROUTER_MODEL,
                 "messages": messages,
                 "temperature": 0.7,
-                "max_tokens": 1500
+                "max_tokens": 2000
             },
-            timeout=120
+            timeout=90
         )
 
         if response.status_code != 200:
             app.logger.error(
-                "OpenRouter chat error: %s",
-                response.text[:1000]
+                "OpenRouter error: %s", response.text[:1000]
             )
-
             return jsonify({
-                "error": "AI provider request failed. Check the model and API credits."
+                "error": "AI provider request failed",
+                "status": response.status_code
             }), 502
 
         result = response.json()
-
         answer = result["choices"][0]["message"]["content"]
+
+        if isinstance(answer, list):
+            answer = " ".join(
+                part.get("text", "")
+                for part in answer
+                if isinstance(part, dict)
+            )
 
         if not isinstance(answer, str):
             answer = str(answer)
@@ -417,38 +324,27 @@ def chat():
             "app": APP_NAME,
             "conversation_id": conversation_id,
             "reply": answer,
-            "model": OPENROUTER_MODEL,
-            "attachments": attachment_names
+            "model": OPENROUTER_MODEL
         })
 
-    except ValueError as error:
-        return jsonify({
-            "error": str(error)
-        }), 400
-
     except requests.Timeout:
-        return jsonify({
-            "error": "AI request timed out"
-        }), 504
+        return jsonify({"error": "AI request timed out"}), 504
 
     except requests.RequestException:
         app.logger.exception("OpenRouter connection error")
-
         return jsonify({
             "error": "Could not connect to AI provider"
         }), 502
 
     except Exception:
-        app.logger.exception("Chat processing error")
-
+        app.logger.exception("Chat error")
         return jsonify({
-            "error": "Internal server error"
+            "error": "An internal server error occurred"
         }), 500
 
 
 @app.route("/api/generate-image", methods=["POST"])
 def generate_image():
-
     if not IMAGE_GENERATION_ENABLED:
         return jsonify({
             "error": "Image generation is disabled"
@@ -460,105 +356,61 @@ def generate_image():
         }), 503
 
     data = request.get_json(silent=True) or {}
-    prompt = data.get("prompt", "").strip()
+    prompt = (data.get("prompt") or "").strip()
 
     if not prompt:
-        return jsonify({
-            "error": "Please describe the image you want"
-        }), 400
-
-    if len(prompt) > 4000:
-        return jsonify({
-            "error": "Image prompt is too long"
-        }), 400
+        return jsonify({"error": "Image prompt is required"}), 400
 
     try:
         response = requests.post(
-            OPENROUTER_IMAGE_URL,
-            headers={
-                "Authorization": (
-                    f"Bearer {OPENROUTER_API_KEY}"
-                ),
-                "Content-Type": "application/json",
-                "X-Title": APP_NAME
-            },
+            "https://openrouter.ai/api/v1/images",
+            headers=openrouter_headers(),
             json={
                 "model": IMAGE_MODEL,
                 "prompt": prompt
             },
-            timeout=180
+            timeout=120
         )
 
         if response.status_code != 200:
             app.logger.error(
-                "OpenRouter image error: %s",
+                "Image generation error: %s",
                 response.text[:1000]
             )
-
             return jsonify({
-                "error": "Image generation failed. Check your image model and OpenRouter credits."
+                "error": "Image generation request failed"
             }), 502
 
         result = response.json()
-        image_data = result.get("data", [])
+        image_data = result.get("data", [{}])[0]
 
-        if not image_data:
-            return jsonify({
-                "error": "No image was returned"
-            }), 502
-
-        image = image_data[0]
-
-        image_base64 = image.get("b64_json")
-        image_url = image.get("url")
-        media_type = image.get("media_type", "image/png")
-
-        if image_base64:
-            final_image_url = (
-                f"data:{media_type};base64,{image_base64}"
+        if image_data.get("b64_json"):
+            image_url = (
+                "data:image/png;base64,"
+                + image_data["b64_json"]
             )
-        elif image_url:
-            final_image_url = image_url
         else:
+            image_url = image_data.get("url")
+
+        if not image_url:
             return jsonify({
-                "error": "Image data was not returned"
+                "error": "No image was returned by the provider"
             }), 502
 
         return jsonify({
             "success": True,
-            "prompt": prompt,
-            "image_url": final_image_url,
-            "model": IMAGE_MODEL,
-            "cost": result.get("usage", {}).get("cost")
+            "image_url": image_url
         })
 
-    except requests.Timeout:
-        return jsonify({
-            "error": "Image generation timed out"
-        }), 504
-
     except requests.RequestException:
-        app.logger.exception(
-            "Image generation connection error"
-        )
-
+        app.logger.exception("Image API connection error")
         return jsonify({
             "error": "Could not connect to image provider"
         }), 502
 
-    except Exception:
-        app.logger.exception(
-            "Image generation processing error"
-        )
-
-        return jsonify({
-            "error": "Internal image generation error"
-        }), 500
-
 
 @app.route("/api/history/<conversation_id>")
 def history(conversation_id):
-
     with get_db() as db:
         rows = db.execute("""
             SELECT role, content, created_at
@@ -576,17 +428,12 @@ def history(conversation_id):
 @app.errorhandler(413)
 def file_too_large(error):
     return jsonify({
-        "error": "Upload is too large. Maximum request size is 12 MB."
+        "error": "Uploaded files are too large"
     }), 413
 
 
-initialize_database()
-
+init_db()
 
 if __name__ == "__main__":
-    app.run(
-        host="0.0.0.0",
-        port=int(os.getenv("PORT", 5000)),
-        debug=False
-    )
-        
+    app.run(host="0.0.0.0", port=5000, debug=False)
+PY

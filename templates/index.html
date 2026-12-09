@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -7,11 +8,7 @@
 <title>CHATAFRIC AI</title>
 
 <style>
-* {
-    box-sizing: border-box;
-    margin: 0;
-    padding: 0;
-}
+* { box-sizing: border-box; margin: 0; padding: 0; }
 
 body {
     font-family: Arial, sans-serif;
@@ -21,6 +18,8 @@ body {
     display: flex;
     overflow: hidden;
 }
+
+button { font-family: inherit; }
 
 .sidebar {
     width: 260px;
@@ -46,7 +45,7 @@ body {
     margin-top: 5px;
 }
 
-.new-chat {
+.new-chat, .side-button {
     background: #123654;
     border: 1px solid #2874a3;
     color: white;
@@ -56,7 +55,7 @@ body {
     font-size: 14px;
 }
 
-.new-chat:hover {
+.new-chat:hover, .side-button:hover {
     background: #18517c;
 }
 
@@ -168,6 +167,50 @@ body {
     margin-bottom: 7px;
 }
 
+.message-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+    margin-top: 12px;
+}
+
+.action-button {
+    background: #173650;
+    border: 1px solid #285477;
+    color: #b9d8ef;
+    padding: 7px 10px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 12px;
+}
+
+.action-button:hover,
+.action-button.active {
+    background: #17618c;
+    color: white;
+}
+
+.generated-image {
+    display: block;
+    width: 100%;
+    max-width: 600px;
+    height: auto;
+    border-radius: 12px;
+    margin-top: 12px;
+    border: 1px solid #285477;
+}
+
+.download-image {
+    display: inline-block;
+    margin-top: 12px;
+    padding: 10px 16px;
+    background: #168bd0;
+    color: white;
+    text-decoration: none;
+    border-radius: 9px;
+    font-size: 13px;
+}
+
 .composer {
     padding: 15px;
     background: #091a2d;
@@ -178,11 +221,12 @@ body {
     max-width: 850px;
     margin: auto;
     display: flex;
-    gap: 10px;
+    align-items: center;
+    gap: 8px;
     background: #10263d;
     border: 1px solid #285477;
     border-radius: 15px;
-    padding: 10px;
+    padding: 9px;
 }
 
 textarea {
@@ -190,6 +234,7 @@ textarea {
     resize: none;
     height: 48px;
     max-height: 130px;
+    min-width: 0;
     background: transparent;
     color: white;
     border: none;
@@ -198,13 +243,26 @@ textarea {
     font-size: 15px;
 }
 
-textarea::placeholder {
-    color: #829bb2;
+textarea::placeholder { color: #829bb2; }
+
+.tool-button {
+    min-width: 42px;
+    height: 44px;
+    padding: 0 9px;
+    border: 1px solid #285477;
+    border-radius: 11px;
+    background: #123654;
+    color: #65d5ff;
+    cursor: pointer;
+    font-size: 17px;
 }
 
+.tool-button:hover { background: #18517c; }
+
 .send {
-    width: 48px;
-    height: 48px;
+    width: 46px;
+    height: 46px;
+    flex-shrink: 0;
     border: none;
     border-radius: 12px;
     background: #168bd0;
@@ -213,9 +271,42 @@ textarea::placeholder {
     cursor: pointer;
 }
 
-.send:disabled {
+button:disabled {
     opacity: .5;
     cursor: wait;
+}
+
+.attachments {
+    max-width: 850px;
+    margin: 0 auto 8px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+}
+
+.file-chip {
+    background: #173650;
+    border: 1px solid #285477;
+    padding: 7px 9px;
+    border-radius: 8px;
+    font-size: 12px;
+    color: #d9edff;
+}
+
+.file-chip button {
+    margin-left: 7px;
+    border: none;
+    background: none;
+    color: #ff9a9a;
+    cursor: pointer;
+}
+
+.preview-image {
+    max-width: 100px;
+    max-height: 80px;
+    border-radius: 7px;
+    vertical-align: middle;
+    margin-right: 6px;
 }
 
 .footer {
@@ -225,29 +316,86 @@ textarea::placeholder {
     margin-top: 9px;
 }
 
+.modal {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: #000a;
+    z-index: 10;
+    align-items: center;
+    justify-content: center;
+    padding: 18px;
+}
+
+.modal-content {
+    width: 100%;
+    max-width: 380px;
+    background: #10243b;
+    border: 1px solid #285477;
+    border-radius: 15px;
+    padding: 22px;
+}
+
+.modal-content h2 {
+    color: #65d5ff;
+    margin-bottom: 18px;
+}
+
+.modal-content label {
+    display: block;
+    margin: 15px 0;
+    color: #d9edff;
+    font-size: 14px;
+}
+
+.modal-content select {
+    width: 100%;
+    margin-top: 8px;
+    padding: 10px;
+    border-radius: 8px;
+    background: #071426;
+    color: white;
+    border: 1px solid #285477;
+}
+
+.close-settings {
+    width: 100%;
+    padding: 11px;
+    background: #168bd0;
+    color: white;
+    border: none;
+    border-radius: 9px;
+    margin-top: 12px;
+    cursor: pointer;
+}
+
 @media(max-width:650px) {
-    .sidebar {
-        display: none;
+    .sidebar { display: none; }
+
+    .welcome h1 { font-size: 27px; }
+
+    .topbar { padding: 16px; }
+
+    .chat { padding: 15px 10px; }
+
+    .user { margin-left: 8%; }
+
+    .assistant { margin-right: 3%; }
+
+    .input-wrap {
+        gap: 5px;
+        padding: 6px;
     }
 
-    .welcome h1 {
-        font-size: 27px;
+    .tool-button {
+        min-width: 36px;
+        padding: 0 6px;
+        font-size: 15px;
     }
 
-    .topbar {
-        padding: 16px;
-    }
-
-    .chat {
-        padding: 15px 10px;
-    }
-
-    .user {
-        margin-left: 8%;
-    }
-
-    .assistant {
-        margin-right: 3%;
+    .send {
+        width: 40px;
+        height: 44px;
     }
 }
 </style>
@@ -256,6 +404,7 @@ textarea::placeholder {
 <body>
 
 <aside class="sidebar">
+
     <div class="logo">
         CHATAFRIC AI
         <span>INTELLIGENCE PLATFORM</span>
@@ -265,11 +414,16 @@ textarea::placeholder {
         + New Chat
     </button>
 
+    <button class="side-button" onclick="openSettings()">
+        ⚙ Settings
+    </button>
+
     <div class="sidebar-info">
         CHATAFRIC AI<br>
         Intelligent Assistant<br>
         Version 1.0
     </div>
+
 </aside>
 
 <main class="main">
@@ -282,6 +436,7 @@ textarea::placeholder {
     <section class="chat" id="chat">
 
         <div class="welcome" id="welcome">
+
             <div class="orb"></div>
 
             <h1>Hello, Welcome!</h1>
@@ -293,6 +448,7 @@ textarea::placeholder {
             </p>
 
             <div class="suggestions">
+
                 <button onclick="suggest('Habari, nijulishe kuhusu wewe')">
                     Habari
                 </button>
@@ -304,7 +460,13 @@ textarea::placeholder {
                 <button onclick="suggest('Help me build an AI project')">
                     Build an AI
                 </button>
+
+                <button onclick="suggestImage('A beautiful African sunset over Mount Kenya')">
+                    ✦ Create Image
+                </button>
+
             </div>
+
         </div>
 
         <div class="messages" id="messages"></div>
@@ -312,35 +474,119 @@ textarea::placeholder {
     </section>
 
     <footer class="composer">
+
+        <div class="attachments" id="attachments"></div>
+
         <div class="input-wrap">
+
+            <input
+                type="file"
+                id="fileInput"
+                accept="image/png,image/jpeg,image/webp,.pdf,.docx,.txt"
+                multiple
+                hidden
+                onchange="handleFiles(this.files)"
+            >
+
+            <button
+                class="tool-button"
+                onclick="document.getElementById('fileInput').click()"
+                title="Attach files"
+            >＋</button>
+
             <textarea
                 id="message"
                 placeholder="Message CHATAFRIC AI..."
                 onkeydown="handleKey(event)"
             ></textarea>
 
-            <button class="send" id="send" onclick="sendMessage()">
-                ➤
-            </button>
+            <button
+                class="tool-button"
+                id="micButton"
+                onclick="toggleMicrophone()"
+                title="Voice input"
+            >🎙</button>
+
+            <button
+                class="tool-button"
+                id="generate"
+                onclick="generateImage()"
+                title="Generate image"
+            >✦</button>
+
+            <button
+                class="tool-button"
+                onclick="openSettings()"
+                title="Settings"
+            >⚙</button>
+
+            <button
+                class="send"
+                id="send"
+                onclick="sendMessage()"
+                title="Send message"
+            >➤</button>
+
         </div>
 
         <div class="footer">
             CHATAFRIC AI • AI can make mistakes. Verify important information.
         </div>
+
     </footer>
 
 </main>
 
+<div class="modal" id="settingsModal">
+    <div class="modal-content">
+
+        <h2>CHATAFRIC AI Settings</h2>
+
+        <label>
+            Voice language
+            <select id="voiceLanguage">
+                <option value="sw-KE">Kiswahili</option>
+                <option value="en-US">English</option>
+            </select>
+        </label>
+
+        <label>
+            Read answers aloud
+            <select id="readAloud">
+                <option value="off">Off</option>
+                <option value="on">On</option>
+            </select>
+        </label>
+
+        <button class="close-settings" onclick="closeSettings()">
+            Close Settings
+        </button>
+
+    </div>
+</div>
+
 <script>
 let conversationId = null;
 let busy = false;
+let selectedFiles = [];
+let recognition = null;
+let listening = false;
 
 const input = document.getElementById("message");
 const messages = document.getElementById("messages");
 const welcome = document.getElementById("welcome");
 const sendButton = document.getElementById("send");
+const generateButton = document.getElementById("generate");
+const fileInput = document.getElementById("fileInput");
+const attachments = document.getElementById("attachments");
+
+function scrollChat() {
+    const chat = document.getElementById("chat");
+    chat.scrollTop = chat.scrollHeight;
+}
 
 function addMessage(role, content) {
+
     welcome.style.display = "none";
 
     const box = document.createElement("div");
@@ -348,70 +594,341 @@ function addMessage(role, content) {
 
     const label = document.createElement("div");
     label.className = "message-label";
-    label.textContent = role === "user" ? "YOU" : "CHATAFRIC AI";
+    label.textContent =
+        role === "user" ? "YOU" : "CHATAFRIC AI";
 
     const text = document.createElement("div");
+    text.className = "message-text";
     text.textContent = content;
 
     box.appendChild(label);
     box.appendChild(text);
-    messages.appendChild(box);
 
-    document.getElementById("chat").scrollTop =
-        document.getElementById("chat").scrollHeight;
+    if (role === "assistant") {
+
+        const actions = document.createElement("div");
+        actions.className = "message-actions";
+
+        const copy = createAction("Copy", () => {
+            copyText(text.textContent);
+        });
+
+        const like = createAction("♡ Like", function(button) {
+            button.classList.toggle("active");
+            button.textContent =
+                button.classList.contains("active")
+                ? "♥ Liked" : "♡ Like";
+        });
+
+        const download = createAction("↓ Download", () => {
+            downloadText(text.textContent);
+        });
+
+        const speak = createAction("🔊 Read", () => {
+            speakText(text.textContent);
+        });
+
+        actions.append(copy, like, download, speak);
+        box.appendChild(actions);
+    }
+
+    messages.appendChild(box);
+    scrollChat();
 
     return box;
 }
 
+function createAction(label, callback) {
+    const button = document.createElement("button");
+    button.className = "action-button";
+    button.textContent = label;
+
+    button.onclick = () => callback(button);
+
+    return button;
+}
+
+async function copyText(text) {
+    try {
+        await navigator.clipboard.writeText(text);
+    } catch (error) {
+        const area = document.createElement("textarea");
+        area.value = text;
+        document.body.appendChild(area);
+        area.select();
+        document.execCommand("copy");
+        area.remove();
+    }
+}
+
+function downloadText(text) {
+    const blob = new Blob([text], {
+        type: "text/plain;charset=utf-8"
+    });
+
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+
+    link.href = url;
+    link.download = "chatafric-ai-answer.txt";
+    link.click();
+
+    URL.revokeObjectURL(url);
+}
+
+function speakText(text) {
+    if (!("speechSynthesis" in window)) {
+        alert("Speech is not supported by this browser.");
+        return;
+    }
+
+    speechSynthesis.cancel();
+
+    const speech = new SpeechSynthesisUtterance(text);
+
+    speech.lang =
+        document.getElementById("voiceLanguage").value;
+
+    speechSynthesis.speak(speech);
+}
+
+function handleFiles(files) {
+
+    const allowed = [
+        ".png", ".jpg", ".jpeg", ".webp",
+        ".pdf", ".docx", ".txt"
+    ];
+
+    for (const file of files) {
+
+        if (selectedFiles.length >= 5) {
+            alert("Maximum 5 files are allowed.");
+            break;
+        }
+
+        const extension =
+            "." + file.name.split(".").pop().toLowerCase();
+
+        if (!allowed.includes(extension)) {
+            alert("Unsupported file: " + file.name);
+            continue;
+        }
+
+        if (file.size > 6 * 1024 * 1024) {
+            alert(file.name + " is larger than 6 MB.");
+            continue;
+        }
+
+        selectedFiles.push(file);
+    }
+
+    fileInput.value = "";
+    renderAttachments();
+}
+
+function renderAttachments() {
+
+    attachments.innerHTML = "";
+
+    selectedFiles.forEach((file, index) => {
+
+        const chip = document.createElement("div");
+        chip.className = "file-chip";
+
+        chip.textContent = "📎 " + file.name;
+
+        const remove = document.createElement("button");
+        remove.textContent = "✕";
+
+        remove.onclick = () => {
+            selectedFiles.splice(index, 1);
+            renderAttachments();
+        };
+
+        chip.appendChild(remove);
+        attachments.appendChild(chip);
+    });
+}
+
+function setBusy(value) {
+    busy = value;
+    sendButton.disabled = value;
+    generateButton.disabled = value;
+}
+
 async function sendMessage() {
+
     const message = input.value.trim();
 
-    if (!message || busy) return;
+    if ((!message && selectedFiles.length === 0) || busy) {
+        return;
+    }
 
-    busy = true;
-    sendButton.disabled = true;
+    setBusy(true);
 
-    addMessage("user", message);
+    const userBox = addMessage(
+        "user",
+        message || "Please analyze my attached files."
+    );
+
+    selectedFiles.forEach(file => {
+        const name = document.createElement("div");
+        name.textContent = "📎 " + file.name;
+        userBox.appendChild(name);
+    });
+
+    const filesToSend = [...selectedFiles];
+
     input.value = "";
+    selectedFiles = [];
+    renderAttachments();
 
     const loading = addMessage("assistant", "Thinking...");
 
     try {
+
+        const formData = new FormData();
+
+        formData.append("message", message);
+        formData.append(
+            "conversation_id",
+            conversationId || ""
+        );
+
+        filesToSend.forEach(file => {
+            formData.append("files", file);
+        });
+
         const response = await fetch("/api/chat", {
+            method: "POST",
+            body: formData
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+            throw new Error(data.error || "Chat request failed");
+        }
+
+        conversationId = data.conversation_id;
+
+        loading.querySelector(".message-text").textContent =
+            data.reply;
+
+        if (
+            document.getElementById("readAloud").value === "on"
+        ) {
+            speakText(data.reply);
+        }
+
+    } catch (error) {
+
+        loading.querySelector(".message-text").textContent =
+            "Error: " + error.message;
+
+    } finally {
+
+        setBusy(false);
+        input.focus();
+        scrollChat();
+    }
+}
+
+async function generateImage() {
+
+    const prompt = input.value.trim();
+
+    if (!prompt || busy) {
+        if (!prompt) {
+            alert("Please describe the image you want.");
+        }
+        return;
+    }
+
+    if (selectedFiles.length > 0) {
+        alert("Please send or remove attachments before generating an image.");
+        return;
+    }
+
+    setBusy(true);
+
+    addMessage("user", "Generate image: " + prompt);
+
+    input.value = "";
+
+    const loading = addMessage(
+        "assistant",
+        "Creating your image... Please wait."
+    );
+
+    try {
+
+        const response = await fetch("/api/generate-image", {
             method: "POST",
             headers: {
                 "Content-Type": "application/json"
             },
             body: JSON.stringify({
-                message: message,
-                conversation_id: conversationId
+                prompt: prompt
             })
         });
 
         const data = await response.json();
 
         if (!response.ok) {
-            throw new Error(data.error || "Something went wrong");
+            throw new Error(
+                data.error || "Image generation failed"
+            );
         }
 
-        conversationId = data.conversation_id;
-        loading.lastChild.textContent = data.reply;
+        loading.querySelector(".message-text").textContent =
+            "Your image is ready!";
+
+        const image = document.createElement("img");
+
+        image.className = "generated-image";
+        image.src = data.image_url;
+        image.alt = prompt;
+
+        loading.appendChild(image);
+
+        const download = document.createElement("a");
+
+        download.className = "download-image";
+        download.href = data.image_url;
+        download.download = "chatafric-ai-image.png";
+        download.textContent = "⬇ Download Image";
+
+        loading.appendChild(download);
 
     } catch (error) {
-        loading.lastChild.textContent = "Error: " + error.message;
+
+        loading.querySelector(".message-text").textContent =
+            "Image error: " + error.message;
 
     } finally {
-        busy = false;
-        sendButton.disabled = false;
+
+        setBusy(false);
         input.focus();
+        scrollChat();
     }
 }
 
 function newChat() {
+
     conversationId = null;
     messages.innerHTML = "";
     welcome.style.display = "block";
     input.value = "";
+
+    selectedFiles = [];
+    renderAttachments();
+
+    if ("speechSynthesis" in window) {
+        speechSynthesis.cancel();
+    }
+
+    scrollChat();
 }
 
 function suggest(text) {
@@ -419,11 +936,79 @@ function suggest(text) {
     sendMessage();
 }
 
+function suggestImage(text) {
+    input.value = text;
+    generateImage();
+}
+
 function handleKey(event) {
-    if (event.key === "Enter" && !event.shiftKey) {
+    if (
+        event.key === "Enter" &&
+        !event.shiftKey
+    ) {
         event.preventDefault();
         sendMessage();
     }
+}
+
+function openSettings() {
+    document.getElementById("settingsModal").style.display =
+        "flex";
+}
+
+function closeSettings() {
+    document.getElementById("settingsModal").style.display =
+        "none";
+}
+
+function toggleMicrophone() {
+
+    const SpeechRecognition =
+        window.SpeechRecognition ||
+        window.webkitSpeechRecognition;
+
+    if (!SpeechRecognition) {
+        alert(
+            "Voice input is not supported in this browser. Try Chrome."
+        );
+        return;
+    }
+
+    if (listening && recognition) {
+        recognition.stop();
+        return;
+    }
+
+    recognition = new SpeechRecognition();
+
+    recognition.lang = document.getElementById("voiceLanguage").value;
+
+    recognition.continuous = false;
+    recognition.interimResults = false;
+
+    recognition.onstart = () => {
+        listening = true;
+        document.getElementById("micButton").textContent = "🔴";
+    };
+
+    recognition.onresult = event => {
+        const spoken = event.results[0][0].transcript;
+
+        input.value = (
+            input.value ? input.value + " " : ""
+        ) + spoken;
+    };
+
+    recognition.onerror = event => {
+        alert("Microphone error: " + event.error);
+    };
+
+    recognition.onend = () => {
+        listening = false;
+        document.getElementById("micButton").textContent = "🎙️";
+    };
+
+    recognition.start();
 }
 </script>
 
