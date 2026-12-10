@@ -131,6 +131,14 @@ def home():
     return render_template("index.html")
 
 
+
+@app.route("/sw.js")
+def service_worker():
+    response = app.send_static_file("sw.js")
+    response.headers["Service-Worker-Allowed"] = "/"
+    response.headers["Content-Type"] = "application/javascript"
+    return response
+
 @app.route("/health")
 def health():
     return jsonify({

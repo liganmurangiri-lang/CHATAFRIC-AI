@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+<rect width="512" height="512" rx="110" fill="#071426"/>
+<circle cx="256" cy="256" r="175" fill="#0D3155" stroke="#35C9FF" stroke-width="12"/>
+<path d="M150 180 Q256 95 362 180 L362 300 Q256 390 150 300 Z" fill="#35C9FF"/>
+<circle cx="210" cy="235" r="22" fill="#071426"/>
+<circle cx="302" cy="235" r="22" fill="#071426"/>
+<path d="M205 290 Q256 330 307 290" fill="none" stroke="#071426" stroke-width="14" stroke-linecap="round"/>
+<text x="256" y="430" text-anchor="middle" font-size="43" font-weight="bold" fill="white">CAI</text>
+</svg>

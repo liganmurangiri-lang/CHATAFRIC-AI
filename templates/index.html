@@ -399,6 +399,13 @@ button:disabled {
     }
 }
 </style>
+
+<link rel="manifest" href="/static/manifest.json">
+<meta name="theme-color" content="#071426">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="CHATAFRIC AI">
+
 </head>
 
 <body>
@@ -1009,6 +1016,69 @@ function toggleMicrophone() {
     };
 
     recognition.start();
+}
+</script>
+
+
+<style>
+#installAppButton {
+    position: fixed;
+    right: 18px;
+    bottom: 85px;
+    z-index: 9999;
+    padding: 13px 19px;
+    border: 1px solid #35c9ff;
+    border-radius: 30px;
+    background: #0d3155;
+    color: white;
+    font-weight: bold;
+    cursor: pointer;
+    box-shadow: 0 4px 18px #0008;
+}
+</style>
+
+<button id="installAppButton" hidden>
+    ⬇ INSTALL CHATAFRIC AI
+</button>
+
+<script>
+let deferredInstallPrompt = null;
+
+const installButton = document.getElementById("installAppButton");
+
+window.addEventListener("beforeinstallprompt", event => {
+    event.preventDefault();
+    deferredInstallPrompt = event;
+    installButton.hidden = false;
+});
+
+installButton.addEventListener("click", async () => {
+    if (!deferredInstallPrompt) {
+        alert("Open Chrome menu and choose Add to Home Screen.");
+        return;
+    }
+
+    deferredInstallPrompt.prompt();
+
+    const result = await deferredInstallPrompt.userChoice;
+
+    if (result.outcome === "accepted") {
+        installButton.hidden = true;
+    }
+
+    deferredInstallPrompt = null;
+});
+
+window.addEventListener("appinstalled", () => {
+    installButton.hidden = true;
+});
+
+if ("serviceWorker" in navigator) {
+    window.addEventListener("load", () => {
+        navigator.serviceWorker.register("/sw.js")
+            .then(() => console.log("CHATAFRIC AI PWA READY"))
+            .catch(error => console.error("PWA error:", error));
+    });
 }
 </script>
 
